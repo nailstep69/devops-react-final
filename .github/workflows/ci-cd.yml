@@ -1,4 +1,4 @@
-name: React Docker CI/CD
+name: React Frontend CI/CD
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
 
 jobs:
   build-and-push:
+    name: Build and Push Docker Image
     runs-on: ubuntu-latest
 
     steps:
@@ -19,7 +20,7 @@ jobs:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Build and push Docker image
+      - name: Build and push React image
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -27,11 +28,12 @@ jobs:
           tags: nailus04/devops-react-final:latest
 
   deploy:
+    name: Deploy to AWS Ubuntu
     runs-on: ubuntu-latest
     needs: build-and-push
 
     steps:
-      - name: Deploy to AWS
+      - name: Deploy with SSH
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.AWS_HOST }}
@@ -39,9 +41,14 @@ jobs:
           key: ${{ secrets.AWS_SSH_KEY }}
           script: |
             docker pull nailus04/devops-react-final:latest
+
             docker stop devops-react-final || true
             docker rm devops-react-final || true
+
             docker run -d \
               --name devops-react-final \
+              --restart always \
               -p 80:80 \
               nailus04/devops-react-final:latest
+
+            docker image prune -f
